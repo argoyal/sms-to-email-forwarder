@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">OTP Forwarder</string>
+    <string name="channel_status_name">Forwarder status</string>
+    <string name="channel_status_desc">Shows whether OTP forwarding is running</string>
+</resources>
