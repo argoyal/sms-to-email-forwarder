@@ -17,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
@@ -37,6 +38,10 @@ class ForwardWorkerTest {
             saveSmtp(SmtpConfig("h", 587, "u", "p", "u@x.com", true, false))
             recipient = "me@example.com"
         }
+    }
+
+    @After fun tearDown() {
+        SecurePrefs.reset()
     }
 
     private fun worker(sendResult: () -> Unit): ForwardWorker =
@@ -65,10 +70,12 @@ class ForwardWorkerTest {
     }
 
     @Test fun retries_when_send_fails() = runTest {
-        repo.recordIfNew("HDFC", "OTP 4821", 1000L, MessageStatus.PENDING)
+        val id = repo.recordIfNew("HDFC", "OTP 4821", 1000L, MessageStatus.PENDING)
         val result = worker { throw RuntimeException("smtp down") }.doWork()
         assertEquals(ListenableWorker.Result.retry(), result)
-        assertEquals(1, repo.pending().size)
+        val row = repo.observeAllOnce().first { it.id == id }
+        assertEquals(MessageStatus.FAILED, row.status)
+        assertEquals(1, row.attemptCount)
     }
 }
 

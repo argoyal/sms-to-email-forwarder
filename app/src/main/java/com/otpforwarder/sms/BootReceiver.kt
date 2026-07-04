@@ -8,7 +8,7 @@ import com.otpforwarder.service.ForwarderService
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
-            ForwarderService.start(context)
+            runCatching { ForwarderService.start(context) }
         }
     }
 }

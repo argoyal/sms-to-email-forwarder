@@ -9,6 +9,7 @@ import com.otpforwarder.data.MessageStatus
 import com.otpforwarder.settings.SecurePrefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
@@ -25,6 +26,10 @@ class SmsReceiverTest {
         WorkManagerTestInitHelper.initializeTestWorkManager(context)
         // Production DB disallows main-thread queries; clear off the main thread.
         runBlocking(Dispatchers.IO) { AppDatabase.get(context).clearAllTables() }
+    }
+
+    @After fun tearDown() {
+        SecurePrefs.reset()
     }
 
     @Test fun otp_message_recorded_as_pending() = runBlocking {

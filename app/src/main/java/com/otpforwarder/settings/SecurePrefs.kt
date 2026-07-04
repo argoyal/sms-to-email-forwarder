@@ -12,7 +12,10 @@ import androidx.security.crypto.MasterKey
  * unit tests replace [factory] with a plain SharedPreferences.
  */
 object SecurePrefs {
-    var factory: (Context) -> SharedPreferences = ::encrypted
+    private val default: (Context) -> SharedPreferences = ::encrypted
+    var factory: (Context) -> SharedPreferences = default
+
+    fun reset() { factory = default }
 
     fun of(context: Context): SharedPreferences = factory(context.applicationContext)
 

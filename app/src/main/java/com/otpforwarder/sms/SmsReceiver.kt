@@ -19,15 +19,18 @@ class SmsReceiver : BroadcastReceiver() {
         if (intent.action != Telephony.Sms.Intents.SMS_RECEIVED_ACTION) return
         val messages = Telephony.Sms.Intents.getMessagesFromIntent(intent) ?: return
         if (messages.isEmpty()) return
-        val sender = messages.first().displayOriginatingAddress ?: "Unknown"
-        val parts = messages.map { it.displayMessageBody ?: "" }
+        val sender = messages.first().originatingAddress ?: "Unknown"
+        val parts = messages.map { it.messageBody ?: "" }
         val timestamp = messages.first().timestampMillis
         val pending = goAsync()
-        try {
-            handle(context, sender, parts, timestamp)
-        } finally {
-            pending.finish()
-        }
+        val appContext = context.applicationContext
+        Thread {
+            try {
+                handle(appContext, sender, parts, timestamp)
+            } finally {
+                pending.finish()
+            }
+        }.start()
     }
 
     companion object {
@@ -45,7 +48,7 @@ class SmsReceiver : BroadcastReceiver() {
             }
             if (isOtp) {
                 ForwardScheduler.enqueue(context)
-                ForwarderService.start(context)
+                runCatching { ForwarderService.start(context) }
             }
         }
     }
