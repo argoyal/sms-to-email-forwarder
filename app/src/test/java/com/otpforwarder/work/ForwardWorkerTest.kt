@@ -13,7 +13,9 @@ import com.otpforwarder.mail.EmailContent
 import com.otpforwarder.mail.SmtpConfig
 import com.otpforwarder.settings.SecurePrefs
 import com.otpforwarder.settings.SettingsStore
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -28,7 +30,8 @@ class ForwardWorkerTest {
 
     @Before fun setUp() {
         SecurePrefs.factory = { it.getSharedPreferences("test-settings", Context.MODE_PRIVATE) }
-        AppDatabase.get(context).clearAllTables()
+        // Production DB disallows main-thread queries; clear off the main thread.
+        runBlocking(Dispatchers.IO) { AppDatabase.get(context).clearAllTables() }
         repo = MessageRepository(AppDatabase.get(context).messageDao())
         SettingsStore.create(context).apply {
             saveSmtp(SmtpConfig("h", 587, "u", "p", "u@x.com", true, false))
