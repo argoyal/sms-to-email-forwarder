@@ -19,6 +19,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,6 +43,15 @@ class ForwardWorkerTest {
 
     @After fun tearDown() {
         SecurePrefs.reset()
+    }
+
+    @Test fun default_workerfactory_can_instantiate_worker() {
+        // Reproduces production: WorkManager creates workers with its DEFAULT factory,
+        // which reflects the (Context, WorkerParameters) constructor. Without that 2-arg
+        // constructor the worker can't be instantiated and jobs never run (rows stuck
+        // PENDING). build() here uses the default factory — no custom factory injected.
+        val worker = TestListenableWorkerBuilder<ForwardWorker>(context).build()
+        assertNotNull(worker)
     }
 
     private fun worker(sendResult: () -> Unit): ForwardWorker =

@@ -17,14 +17,16 @@ interface MailSender {
 class ForwardWorker(
     appContext: Context,
     params: WorkerParameters,
-    private val senderFactory: (Context) -> MailSender = { ctx ->
-        val config = SettingsStore.create(ctx).loadSmtp()!!
-        val real = SmtpSender(config)
-        object : MailSender {
-            override fun send(to: String, content: EmailContent) = real.send(to, content)
-        }
-    },
+    private val senderFactory: (Context) -> MailSender,
 ) : CoroutineWorker(appContext, params) {
+
+    // WorkManager's default WorkerFactory instantiates workers by reflection using
+    // the (Context, WorkerParameters) constructor. A Kotlin default argument does NOT
+    // expose that 2-arg constructor, so in production WorkManager could not create the
+    // worker and jobs never ran (messages stuck at PENDING). This secondary constructor
+    // provides the signature WorkManager needs; tests use the 3-arg form to inject a fake.
+    constructor(appContext: Context, params: WorkerParameters) :
+        this(appContext, params, DEFAULT_SENDER_FACTORY)
 
     private val repo = MessageRepository(AppDatabase.get(appContext).messageDao())
     private val settings = SettingsStore.create(appContext)
@@ -45,5 +47,15 @@ class ForwardWorker(
             }
         }
         return if (anyFailed) Result.retry() else Result.success()
+    }
+
+    companion object {
+        private val DEFAULT_SENDER_FACTORY: (Context) -> MailSender = { ctx ->
+            val config = SettingsStore.create(ctx).loadSmtp()!!
+            val real = SmtpSender(config)
+            object : MailSender {
+                override fun send(to: String, content: EmailContent) = real.send(to, content)
+            }
+        }
     }
 }
