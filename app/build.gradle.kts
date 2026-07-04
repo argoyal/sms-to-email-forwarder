@@ -89,5 +89,13 @@ dependencies {
     testImplementation("androidx.work:work-testing:2.9.0")
     testImplementation("androidx.room:room-testing:2.6.1")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1")
-    testImplementation("com.icegreen:greenmail:2.0.1")
+    // GreenMail 1.6.x is built against javax.mail 1.6, matching the app's
+    // com.sun.mail:android-mail (javax.mail) client. GreenMail 2.x uses the
+    // jakarta.mail namespace, which mismatches the client and causes the SMTP
+    // success path to fail with SMTPSendFailedException: [EOF]. Exclude
+    // GreenMail's transitive mail impl so it reuses android-mail's javax.mail.
+    testImplementation("com.icegreen:greenmail:1.6.15") {
+        exclude(group = "com.sun.mail")
+        exclude(group = "jakarta.mail")
+    }
 }
