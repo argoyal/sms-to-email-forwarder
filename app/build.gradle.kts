@@ -17,7 +17,24 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        // Committed debug keystore so every CI build is signed with the SAME key.
+        // Without a fixed key, AGP generates a random debug key per build and
+        // installing a newer build over an older one fails with "App not installed"
+        // (signature mismatch). A debug keystore password is public ("android") —
+        // it is not a release secret.
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("debug")
+        }
         release {
             isMinifyEnabled = false
         }
