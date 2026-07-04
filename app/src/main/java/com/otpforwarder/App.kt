@@ -10,8 +10,14 @@ class App : Application() {
     // WorkerFactory/Configuration is required.
     override fun onCreate() {
         super.onCreate()
-        if (SettingsStore.create(this).isConfigured()) {
-            ForwarderService.start(this)
+        // Best-effort: start the forwarder on launch if already configured. Guarded
+        // because building the encrypted store touches the Android Keystore, which is
+        // unavailable under Robolectric and can rarely be corrupt on-device; a failure
+        // here must not crash launch — SmsReceiver still starts the service on the next OTP.
+        runCatching {
+            if (SettingsStore.create(this).isConfigured()) {
+                ForwarderService.start(this)
+            }
         }
     }
 }
