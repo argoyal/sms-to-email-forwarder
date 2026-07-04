@@ -2,25 +2,10 @@ package com.otpforwarder.settings
 
 import android.content.Context
 import android.content.SharedPreferences
-import androidx.security.crypto.EncryptedSharedPreferences
-import androidx.security.crypto.MasterKey
 import com.otpforwarder.mail.SmtpConfig
 import com.otpforwarder.otp.OtpClassifier
 
-class SettingsStore(context: Context) {
-
-    private val prefs: SharedPreferences = run {
-        val masterKey = MasterKey.Builder(context)
-            .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
-            .build()
-        EncryptedSharedPreferences.create(
-            context,
-            "otp-forwarder-secure",
-            masterKey,
-            EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
-        )
-    }
+class SettingsStore(private val prefs: SharedPreferences) {
 
     var recipient: String
         get() = prefs.getString(KEY_RECIPIENT, "") ?: ""
@@ -59,16 +44,19 @@ class SettingsStore(context: Context) {
 
     fun isConfigured(): Boolean = loadSmtp() != null && recipient.isNotBlank()
 
-    private companion object {
+    companion object {
+        // NOTE: raw 0x01 (SOH) control character, preserved from the original implementation.
         const val SEP = ""
-        const val KEY_RECIPIENT = "recipient"
-        const val KEY_KEYWORDS = "keywords"
-        const val KEY_HOST = "smtp_host"
-        const val KEY_PORT = "smtp_port"
-        const val KEY_USER = "smtp_user"
-        const val KEY_PASS = "smtp_pass"
-        const val KEY_FROM = "smtp_from"
-        const val KEY_STARTTLS = "smtp_starttls"
-        const val KEY_SSL = "smtp_ssl"
+        private const val KEY_RECIPIENT = "recipient"
+        private const val KEY_KEYWORDS = "keywords"
+        private const val KEY_HOST = "smtp_host"
+        private const val KEY_PORT = "smtp_port"
+        private const val KEY_USER = "smtp_user"
+        private const val KEY_PASS = "smtp_pass"
+        private const val KEY_FROM = "smtp_from"
+        private const val KEY_STARTTLS = "smtp_starttls"
+        private const val KEY_SSL = "smtp_ssl"
+
+        fun create(context: Context): SettingsStore = SettingsStore(SecurePrefs.of(context))
     }
 }

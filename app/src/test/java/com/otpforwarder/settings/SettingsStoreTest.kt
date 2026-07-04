@@ -1,5 +1,6 @@
 package com.otpforwarder.settings
 
+import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.otpforwarder.mail.SmtpConfig
 import org.junit.Assert.assertEquals
@@ -16,7 +17,10 @@ class SettingsStoreTest {
     private lateinit var store: SettingsStore
 
     @Before fun setUp() {
-        store = SettingsStore(ApplicationProvider.getApplicationContext())
+        val prefs = ApplicationProvider.getApplicationContext<Context>()
+            .getSharedPreferences("test-settings", Context.MODE_PRIVATE)
+        prefs.edit().clear().apply()
+        store = SettingsStore(prefs)
     }
 
     @Test fun unconfigured_by_default() {
