@@ -70,4 +70,4 @@ class ForwardWorkerTest {
 }
 
 suspend fun MessageRepository.observeAllOnce(): List<Message> =
-    first(observeAll())
+    observeAll().first()
