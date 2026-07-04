@@ -13,12 +13,14 @@ class OtpClassifierTest {
 
     @Test fun matches_on_keyword_case_insensitive() {
         assertTrue(classifier.isOtp("Your one-time password: hello"))
+        assertTrue(classifier.isOtp("Please enter your PASSCODE now"))
     }
 
     @Test fun matches_on_standalone_4_to_8_digit_code() {
         assertTrue(classifier.isOtp("483920 is your login code"))
         assertTrue(classifier.isOtp("Use 1234 now"))
         assertTrue(classifier.isOtp("Code 12345678"))
+        assertTrue(classifier.isOtp("Your access token is 739104"))
     }
 
     @Test fun ignores_plain_text_without_code_or_keyword() {
